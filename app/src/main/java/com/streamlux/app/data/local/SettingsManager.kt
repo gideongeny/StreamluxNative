@@ -26,7 +26,7 @@ class SettingsManager @Inject constructor(
     }
 
     var defaultServerIndex: Int
-        get() = prefs.getInt(KEY_DEFAULT_SERVER, 0) // Default to index 0 (VidEasy)
+        get() = prefs.getInt(KEY_DEFAULT_SERVER, 1) // Default to index 1 (VidEasy)
         set(value) = prefs.edit().putInt(KEY_DEFAULT_SERVER, value).apply()
 
     var isBackgroundAudioEnabled: Boolean

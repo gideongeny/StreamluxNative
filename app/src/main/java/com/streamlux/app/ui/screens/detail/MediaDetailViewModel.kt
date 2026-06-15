@@ -78,9 +78,9 @@ class MediaDetailViewModel @Inject constructor(
 
                     // Deduplicate keeping the best quality / server combo, sort from highest quality down
                     val sorted = parsedLinks
-                        .distinctBy { "${it.quality}_${it.server}" }
+                        .distinctBy { "${it.quality ?: "unknown"}_${it.server}" }
                         .sortedWith(compareByDescending<VylaDownloadLink> {
-                            when (it.quality.lowercase()) {
+                            when (it.quality?.lowercase() ?: "") {
                                 "4k", "2160p" -> 4
                                 "1080p" -> 3
                                 "720p" -> 2
@@ -297,8 +297,9 @@ class MediaDetailViewModel @Inject constructor(
                         },
                         posterPath = info.posterPath,
                         isDownload = true,
-                        downloadStatus = "pending",
-                        downloadProgress = 0,
+                        downloadStatus = "completed",
+                        downloadQuality = "Browser",
+                        downloadProgress = 100,
                         parentId = if (mediaType == "tv") mediaId else null,
                         seriesTitle = if (mediaType == "tv") info.displayTitle else null,
                         seasonNumber = season,
@@ -428,6 +429,79 @@ class MediaDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e("MediaDetailViewModel", "Error fetching season $seasonNum", e)
                 _seasonEpisodes.value = emptyList()
+            }
+        }
+    }
+
+    fun downloadWholeSeason(
+        context: android.content.Context,
+        season: Int,
+        episodes: List<com.streamlux.app.data.model.Episode>
+    ) {
+        val info = _filmInfo.value?.detail ?: return
+        android.widget.Toast.makeText(context, "Resolving links for Season $season...", android.widget.Toast.LENGTH_SHORT).show()
+
+        viewModelScope.launch {
+            var queuedCount = 0
+            for (ep in episodes) {
+                try {
+                    val response = vylaApi.getTvDownloads(mediaId, season, ep.episodeNumber)
+                    if (response.isSuccessful) {
+                        val bodyString = response.body()?.string()
+                        if (!bodyString.isNullOrEmpty()) {
+                            val obj = com.google.gson.JsonParser.parseString(bodyString).asJsonObject
+                            val jsonArray = if (obj.has("downloads")) obj.get("downloads") else obj
+                            val type = object : com.google.gson.reflect.TypeToken<List<VylaDownloadLink>>() {}.type
+                            val links: List<VylaDownloadLink> = com.google.gson.Gson().fromJson(jsonArray, type)
+                            
+                            // Pick 720p or fallback to first available
+                            val bestLink = links.firstOrNull { it.quality == "720p" } ?: links.firstOrNull { it.quality == "480p" } ?: links.firstOrNull()
+                            
+                            if (bestLink != null) {
+                                val dm = context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                val request = android.app.DownloadManager.Request(android.net.Uri.parse(bestLink.url)).apply {
+                                    setMimeType("video/mp4")
+                                    val finalTitle = "${info.displayTitle} S${season}E${ep.episodeNumber}"
+                                    setTitle(finalTitle)
+                                    setDescription("Downloading Season $season")
+                                    setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                }
+                                val downloadId = dm.enqueue(request)
+                                
+                                // Register in DB
+                                val uniqueId = "${mediaId}_s${season}_e${ep.episodeNumber}"
+                                val downloadItem = com.streamlux.app.data.local.LibraryEntity(
+                                    id = uniqueId,
+                                    mediaId = mediaId,
+                                    mediaType = mediaType,
+                                    title = "${info.displayTitle} S${season} E${ep.episodeNumber}",
+                                    posterPath = info.posterPath,
+                                    isDownload = true,
+                                    downloadStatus = "downloading",
+                                    downloadProgress = 0,
+                                    downloadQuality = bestLink.quality ?: "Auto",
+                                    systemDownloadId = downloadId,
+                                    parentId = mediaId,
+                                    seriesTitle = info.displayTitle,
+                                    seasonNumber = season,
+                                    episodeNumber = ep.episodeNumber,
+                                    episodeName = ep.name,
+                                    episodeStillPath = ep.stillPath,
+                                    timestamp = System.currentTimeMillis()
+                                )
+                                libraryDao.insertItem(downloadItem)
+                                queuedCount++
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.e("MediaDetailVM", "Failed to resolve link for S${season}E${ep.episodeNumber}", e)
+                }
+            }
+            
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                android.widget.Toast.makeText(context, "Queued $queuedCount episodes for download.", android.widget.Toast.LENGTH_LONG).show()
+                checkDownloadStatus()
             }
         }
     }

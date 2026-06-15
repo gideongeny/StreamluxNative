@@ -51,8 +51,8 @@ data class FilmInfo(
 
 data class VylaDownloadLink(
     val url: String,
-    val quality: String,
+    val quality: String?,
     val size: String?,
-    val format: String,
+    val format: String?,
     val server: Int
 )

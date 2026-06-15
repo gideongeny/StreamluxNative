@@ -22,8 +22,8 @@ android {
         applicationId = "com.streamlux.app.mobile"
         minSdk = 24
         targetSdk = 35
-        versionCode = 272
-        versionName = "2.7.2"
+        versionCode = 276
+        versionName = "2.7.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -111,9 +111,11 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.firebase:firebase-messaging-ktx")
     
-    // Google Play Services (Auth & AdMob)
+    // Google Play Services Auth
     implementation("com.google.android.gms:play-services-auth:21.0.0")
-    implementation("com.google.android.gms:play-services-ads:23.0.0")
+    
+    // Start.io Ads
+    implementation("com.startapp:inapp-sdk:5.1.0")
     
     // Credential Manager for Google Sign In
     implementation("androidx.credentials:credentials:1.2.2")

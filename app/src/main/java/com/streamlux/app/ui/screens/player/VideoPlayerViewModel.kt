@@ -67,7 +67,7 @@ class VideoPlayerViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val uniqueId = if (mediaType == "tv") "${mediaId}_s${season}_e${episode}" else mediaId
-                val actualItem = libraryDao.getItemByMediaId(uniqueId) ?: libraryDao.getItemByMediaId(mediaId)
+                val actualItem = libraryDao.getItemById(uniqueId) ?: libraryDao.getItemByMediaId(mediaId)
 
                 if (actualItem?.downloadStatus == "completed" && actualItem.systemDownloadId != null) {
                     // PRIMARY: Use DownloadManager to get a secure content:// URI

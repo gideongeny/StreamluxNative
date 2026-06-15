@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import android.content.Context
 import com.streamlux.app.MainActivity
 import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -87,13 +88,30 @@ class AuthViewModel @Inject constructor(
                 val result = credentialManager.getCredential(context, request)
                 val credential = result.credential
 
-                if (credential is GoogleIdTokenCredential) {
-                    val idToken = credential.idToken
+                // Handle both direct GoogleIdTokenCredential and the CustomCredential
+                // wrapper that Android returns on many devices (e.g. with Password Manager enabled)
+                val idToken: String? = when {
+                    credential is GoogleIdTokenCredential -> {
+                        credential.idToken
+                    }
+                    credential is CustomCredential &&
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL -> {
+                        GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    }
+                    else -> null
+                }
+
+                if (idToken != null) {
                     val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
                     auth.signInWithCredential(firebaseCredential).await()
                     _isSuccess.value = true
                 } else {
-                    _error.value = "Unexpected credential type."
+                    _error.value = "Google Sign-In failed. Please try again."
+                }
+            } catch (e: GetCredentialException) {
+                // User cancelled or no credentials available — don't show a scary error
+                if (!e.localizedMessage.orEmpty().contains("cancel", ignoreCase = true)) {
+                    _error.value = e.localizedMessage ?: "Google Sign-In failed"
                 }
             } catch (e: Exception) {
                 _error.value = e.localizedMessage ?: "Google Sign-In failed"

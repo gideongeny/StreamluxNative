@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.google.android.gms.ads.MobileAds
+
 import com.streamlux.app.ads.AdManager
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
@@ -47,12 +47,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Initialize AdMob SDK — pre-load all ad types so they are ready instantly
-        MobileAds.initialize(this) {
-            AdManager.loadInterstitial(this)
-            AdManager.loadAppOpenAd(this)
-            AdManager.loadRewardedAd(this)
-        }
+        // Pre-load Start.io ads
+        AdManager.loadInterstitial(this)
+        AdManager.loadRewardedAd(this)
 
         setContent {
             val isNightMode by viewModel.isNightMode.collectAsState()

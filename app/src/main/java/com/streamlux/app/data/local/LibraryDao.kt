@@ -17,6 +17,9 @@ interface LibraryDao {
     @Query("SELECT * FROM library_items WHERE isDownload = 1 ORDER BY timestamp DESC")
     fun getDownloads(): Flow<List<LibraryEntity>>
 
+    @Query("SELECT * FROM library_items WHERE id = :id LIMIT 1")
+    suspend fun getItemById(id: String): LibraryEntity?
+
     @Query("SELECT * FROM library_items WHERE mediaId = :mediaId LIMIT 1")
     suspend fun getItemByMediaId(mediaId: String): LibraryEntity?
 

@@ -300,14 +300,31 @@ fun SeasonAndEpisodes(
     val context = LocalContext.current
     if (!item.seasons.isNullOrEmpty()) {
         Spacer(modifier = Modifier.height(32.dp))
-        Text(
-            text = "SEASONS",
-            color = PrimaryOrange,
-            fontWeight = FontWeight.Black,
-            fontSize = 12.sp,
-            letterSpacing = 1.sp
-        )
-        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "SEASONS",
+                color = PrimaryOrange,
+                fontWeight = FontWeight.Black,
+                fontSize = 12.sp,
+                letterSpacing = 1.sp
+            )
+            
+            if (seasonEpisodes.isNotEmpty()) {
+                TextButton(
+                    onClick = { viewModel.downloadWholeSeason(context, selectedSeason, seasonEpisodes) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+                ) {
+                    Icon(Icons.Default.Download, contentDescription = "Download Season", modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Download Season", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -944,7 +961,7 @@ fun VylaDownloadDialog(
                             .heightIn(max = 300.dp)
                     ) {
                         items(links) { link ->
-                            val badgeBg = when (link.quality.lowercase()) {
+                            val badgeBg = when (link.quality?.lowercase() ?: "") {
                                 "4k", "2160p" -> Color(0xFF8A2BE2) // Glowing Purple
                                 "1080p" -> PrimaryOrange // Theme Primary Orange
                                 "720p" -> Color(0xFF03A9F4) // Cool Ice Blue
@@ -964,19 +981,19 @@ fun VylaDownloadDialog(
                                                 displayName
                                             }
                                             setTitle(finalTitle)
-                                            setDescription("Downloading ${link.quality} from Server ${link.server}")
+                                            setDescription("Downloading ${link.quality ?: "Unknown"} from Server ${link.server}")
                                             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                                             
-                                            val extension = if (link.format.lowercase().contains("mkv")) "mkv" else "mp4"
+                                            val extension = if (link.format?.lowercase()?.contains("mkv") == true) "mkv" else "mp4"
                                             val cleanTitle = finalTitle.replace("[^a-zA-Z0-9]".toRegex(), "_")
-                                            val fileName = "${cleanTitle}_${link.quality}_Server${link.server}.$extension"
+                                            val fileName = "${cleanTitle}_${link.quality ?: "HD"}_Server${link.server}.$extension"
                                             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
                                         }
                                         val systemDownloadId = dm.enqueue(request)
                                         
                                         viewModel.onDownloadStarted(
                                             systemDownloadId = systemDownloadId,
-                                            quality = link.quality,
+                                            quality = link.quality ?: "Unknown",
                                             season = season,
                                             episode = episode,
                                             episodeName = episodeName,
@@ -1009,7 +1026,7 @@ fun VylaDownloadDialog(
                                             color = badgeBg
                                         ) {
                                             Text(
-                                                text = link.quality.uppercase(),
+                                                text = (link.quality ?: "SD").uppercase(),
                                                 color = Color.White,
                                                 fontWeight = FontWeight.Black,
                                                 fontSize = 10.sp,
@@ -1024,7 +1041,7 @@ fun VylaDownloadDialog(
                                                 fontSize = 13.sp
                                             )
                                             Text(
-                                                text = "Format: ${link.format.uppercase()}",
+                                                text = "Format: ${(link.format ?: "Unknown").uppercase()}",
                                                 color = Color.Gray,
                                                 fontSize = 11.sp
                                             )

@@ -129,9 +129,10 @@ fun VideoPlayerScreen(
         }
     }
 
-    // Initialize ExoPlayer once we have both the URI and storage permission
-    LaunchedEffect(localUri, isOfflineFile, storagePermissionGranted) {
-        if (!isOfflineFile || localUri == null || !storagePermissionGranted) return@LaunchedEffect
+    // Initialize ExoPlayer once we have the URI (and storage permission if needed)
+    LaunchedEffect(localUri, isOfflineFile, storagePermissionGranted, systemDownloadId) {
+        val needsPermission = systemDownloadId == null
+        if (!isOfflineFile || localUri == null || (needsPermission && !storagePermissionGranted)) return@LaunchedEffect
 
         // Resolve the best possible URI
         var playUri: Uri = Uri.parse(localUri)
