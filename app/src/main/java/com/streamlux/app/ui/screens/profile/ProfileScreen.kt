@@ -67,19 +67,31 @@ fun ProfileScreen(
     )
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Black,
         topBar = {
             TopAppBar(
-                title = { Text("PROFILE CENTER", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Black, fontSize = 20.sp) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text("PROFILE CENTER", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black),
                 actions = {
                     IconButton(onClick = { /* Settings popover */ }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.Gray)
+                        Icon(Icons.Default.Settings, contentDescription = "Settings", tint = PrimaryOrange)
                     }
                 }
             )
         }
     ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Ambient Gradient Glow
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(PrimaryOrange.copy(alpha = 0.15f), Color.Transparent)
+                        )
+                    )
+            )
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -212,6 +224,7 @@ fun ProfileScreen(
                 }
             }
         }
+        }
     }
 
     if (showServerDialog) {
@@ -326,19 +339,34 @@ fun EliteProfileHeader(name: String, email: String, photoUrl: String?, id: Strin
 fun MembershipCard() {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF151515)),
         shape = RoundedCornerShape(24.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryOrange.copy(alpha = 0.3f))
     ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(32.dp))
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text("STREAMLUX PREMIER", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Black, fontSize = 16.sp)
-                Text("Active Elite Status", color = Color.Gray, fontSize = 12.sp)
+        Box(modifier = Modifier.fillMaxWidth().background(
+            brush = Brush.horizontalGradient(
+                colors = listOf(Color(0xFF151515), PrimaryOrange.copy(alpha = 0.1f))
+            )
+        )) {
+            Row(
+                modifier = Modifier.padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.size(48.dp).background(PrimaryOrange.copy(alpha = 0.2f), CircleShape).border(1.dp, PrimaryOrange, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = PrimaryOrange, modifier = Modifier.size(24.dp))
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text("STREAMLUX PREMIER", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(6.dp).background(Color.Green, CircleShape))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Active Elite Status", color = Color.LightGray, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
             }
         }
     }
@@ -359,7 +387,7 @@ fun ProfileSectionTitle(title: String) {
 @Composable
 fun SettingsToggleRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.03f)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF1E1E1E)).border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -379,7 +407,7 @@ fun SettingsToggleRow(title: String, icon: androidx.compose.ui.graphics.vector.I
 @Composable
 fun ProfileMenuRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 24.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF1E1E1E)).clickable { onClick() }.border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

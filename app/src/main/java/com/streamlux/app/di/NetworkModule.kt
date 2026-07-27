@@ -119,9 +119,13 @@ object NetworkModule {
 
         val offlineCacheInterceptor = Interceptor { chain ->
             var request = chain.request()
-            if (request.header("Cache-Control").isNullOrBlank()) {
+            val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val activeNetwork = connectivityManager.activeNetworkInfo
+            val isConnected = activeNetwork?.isConnectedOrConnecting == true
+
+            if (!isConnected) {
                 request = request.newBuilder()
-                    .header("Cache-Control", "public, max-stale=604800")
+                    .header("Cache-Control", "public, only-if-cached, max-stale=604800")
                     .build()
             }
             chain.proceed(request)

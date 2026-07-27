@@ -16,14 +16,14 @@ if (propertiesFile.exists()) {
 
 android {
     namespace = "com.streamlux.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.streamlux.app.mobile"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 276
-        versionName = "2.7.6"
+        targetSdk = 36
+        versionCode = 280
+        versionName = "2.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
