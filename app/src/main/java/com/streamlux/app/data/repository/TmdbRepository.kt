@@ -51,9 +51,10 @@ class TmdbRepository @Inject constructor(
         return TmdbResponse(results = emptyList())
     }
 
-    suspend fun fetchDetail(endpoint: String): TmdbItem {
+    suspend fun fetchDetail(endpoint: String): TmdbItem? {
         try {
-            return tmdbApi.fetchDetail(endpoint)
+            val result = tmdbApi.fetchDetail(endpoint)
+            return result
         } catch (_: Exception) {
         }
         return fetchDirectDetail(endpoint)
@@ -227,9 +228,16 @@ class TmdbRepository @Inject constructor(
         return null
     }
 
-    private suspend fun fetchDirectDetail(endpoint: String): TmdbItem {
-        val body = fetchDirectJson(endpoint)
-            ?: throw IllegalStateException("TMDB detail unavailable")
-        return gson.fromJson(body, TmdbItem::class.java)
+    private suspend fun fetchDirectDetail(endpoint: String): TmdbItem? {
+        // Try direct TMDB first
+        fetchDirectJson(endpoint)?.let { body ->
+            try { return gson.fromJson(body, TmdbItem::class.java) } catch (_: Exception) {}
+        }
+        // Fallback to gateway
+        fetchViaGatewayJson(endpoint)?.let { body ->
+            try { return gson.fromJson(body, TmdbItem::class.java) } catch (_: Exception) {}
+        }
+        // Return null instead of throwing — callers handle the null gracefully
+        return null
     }
 }

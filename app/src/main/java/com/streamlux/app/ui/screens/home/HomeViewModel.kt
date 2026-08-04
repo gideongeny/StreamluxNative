@@ -106,7 +106,7 @@ class HomeViewModel @Inject constructor(
                 async {
                     try {
                         val col = tmdbRepository.fetchDetail("/collection/$id")
-                        if (col.posterPath != null || col.backdropPath != null) {
+                        if (col != null && (col.posterPath != null || col.backdropPath != null)) {
                             col.copy(
                                 title = col.displayTitle,
                                 mediaType = "collection"

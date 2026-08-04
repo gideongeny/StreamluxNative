@@ -374,7 +374,7 @@ class MediaDetailViewModel @Inject constructor(
                 }
 
                 val detail = try {
-                    detailDef.await()
+                    detailDef.await() ?: throw Exception("TMDB detail returned null")
                 } catch (e: Exception) {
                     Log.e("MediaDetailVM", "CRITICAL - Detailed fetch failed: ${e.message}")
                     _loadError.value = "Could not load details. Check connection and retry."

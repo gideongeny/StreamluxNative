@@ -1,11 +1,14 @@
 package com.streamlux.app.data.model
 
+import androidx.compose.runtime.Stable
 import com.google.gson.annotations.SerializedName
 
+@Stable
 data class TmdbResponse(
     val results: List<TmdbItem>? = emptyList()
 )
 
+@Stable
 data class TmdbItem(
     val id: Int,
     val title: String? = null,

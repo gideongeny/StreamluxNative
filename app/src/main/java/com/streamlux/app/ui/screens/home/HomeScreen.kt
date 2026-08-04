@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -134,82 +135,129 @@ fun HomeScreen(
             val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             val bannerHeight = if (isLandscape) 360.dp else 450.dp
 
-            if (isLoading && currentData.isEmpty()) {
-                // Professional Loading Shimmer
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    item { 
-                        Box(modifier = Modifier.fillMaxWidth().height(bannerHeight).padding(16.dp).clip(RoundedCornerShape(16.dp)).background(Color.DarkGray.copy(alpha = 0.3f)))
-                    }
-                    items(4) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Box(modifier = Modifier.width(150.dp).height(24.dp).clip(RoundedCornerShape(4.dp)).background(Color.DarkGray.copy(alpha = 0.3f)))
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                repeat(4) {
-                                    Box(modifier = Modifier.width(115.dp).height(175.dp).clip(RoundedCornerShape(8.dp)).background(Color.DarkGray.copy(alpha = 0.3f)))
+            // Professional Loading Shimmer
+            val shimmerColors = listOf(
+                Color.DarkGray.copy(alpha = 0.6f),
+                Color.DarkGray.copy(alpha = 0.2f),
+                Color.DarkGray.copy(alpha = 0.6f)
+            )
+            val transition = rememberInfiniteTransition()
+            val translateAnim by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1000f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1000, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Restart
+                )
+            )
+            val shimmerBrush = Brush.linearGradient(
+                colors = shimmerColors,
+                start = androidx.compose.ui.geometry.Offset(10f, 10f),
+                end = androidx.compose.ui.geometry.Offset(translateAnim, translateAnim)
+            )
+
+            val pullRefreshState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+            if (pullRefreshState.isRefreshing) {
+                LaunchedEffect(true) {
+                    viewModel.retryLoad()
+                    pullRefreshState.endRefresh()
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxSize().nestedScroll(pullRefreshState.nestedScrollConnection)) {
+                if (isLoading && currentData.isEmpty()) {
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        item { 
+                            Box(modifier = Modifier.fillMaxWidth().height(bannerHeight).padding(16.dp).clip(RoundedCornerShape(16.dp)).background(shimmerBrush))
+                        }
+                        items(4) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Box(modifier = Modifier.width(150.dp).height(24.dp).clip(RoundedCornerShape(4.dp)).background(shimmerBrush))
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    repeat(4) {
+                                        Box(modifier = Modifier.width(115.dp).height(175.dp).clip(RoundedCornerShape(8.dp)).background(shimmerBrush))
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            } else if (currentData.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = loadError ?: "No content loaded",
-                        color = TextMuted,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { viewModel.retryLoad() },
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange)
+                } else if (currentData.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Text("Retry", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = loadError ?: "No content loaded",
+                            color = TextMuted,
+                            fontSize = 14.sp
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { viewModel.retryLoad() },
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange)
+                        ) {
+                            Text("Retry", fontWeight = FontWeight.Bold)
+                        }
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(0.dp) // Tighten vertical gap
-                ) {
-                    item {
-                        if (trendingSection != null && trendingSection.items.isNotEmpty()) {
-                            HeroBanner(
-                                items = trendingSection.items, 
-                                height = bannerHeight,
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(0.dp) // Tighten vertical gap
+                    ) {
+                        item {
+                            if (trendingSection != null && trendingSection.items.isNotEmpty()) {
+                                HeroBanner(
+                                    items = trendingSection.items, 
+                                    height = bannerHeight,
+                                    onMovieClick = { id -> onNavigateToDetail(id, mediaType) },
+                                    onPrefetch = { id -> viewModel.prefetchMedia(id, mediaType) }
+                                )
+                            }
+                        }
+
+                        // WORLD-CLASS: Vertical Shorts Feed (Aggregated via SerpApi)
+                        item {
+                            if (shortsData.isNotEmpty()) {
+                                ShortsSectionRow(shortsData)
+                            } else if (isLoading) {
+                                // Shorts Skeleton
+                                Column(modifier = Modifier.padding(vertical = 16.dp)) {
+                                    Box(modifier = Modifier.padding(horizontal = 16.dp).width(150.dp).height(24.dp).clip(RoundedCornerShape(4.dp)).background(shimmerBrush))
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        repeat(3) {
+                                            Box(modifier = Modifier.width(160.dp).height(240.dp).clip(RoundedCornerShape(16.dp)).background(shimmerBrush))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        
+                        items(scrollData, key = { it.title }) { section ->
+                            HomeSectionRow(
+                                section = section,
+                                mediaType = mediaType,
                                 onMovieClick = { id -> onNavigateToDetail(id, mediaType) },
+                                onCollectionClick = onNavigateToCollection,
                                 onPrefetch = { id -> viewModel.prefetchMedia(id, mediaType) }
                             )
                         }
-                    }
-
-                    // WORLD-CLASS: Vertical Shorts Feed (Aggregated via SerpApi)
-                    if (shortsData.isNotEmpty()) {
+                        
                         item {
-                            ShortsSectionRow(shortsData)
+                            Spacer(modifier = Modifier.height(110.dp)) // Correct Clearance for Floating Nav
                         }
                     }
-                    
-                    items(scrollData) { section ->
-                        HomeSectionRow(
-                            section = section,
-                            mediaType = mediaType,
-                            onMovieClick = { id -> onNavigateToDetail(id, mediaType) },
-                            onCollectionClick = onNavigateToCollection,
-                            onPrefetch = { id -> viewModel.prefetchMedia(id, mediaType) }
-                        )
-                    }
-                    
-                    item {
-                        Spacer(modifier = Modifier.height(110.dp)) // Correct Clearance for Floating Nav
-                    }
                 }
+                androidx.compose.material3.pulltorefresh.PullToRefreshContainer(
+                    state = pullRefreshState,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = PrimaryOrange
+                )
             }
         }
     }
@@ -376,6 +424,55 @@ fun HomeSectionRow(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
+                        
+                        // Rating Badge
+                        if (!isCollection && item.voteAverage != null && item.voteAverage > 0.0) {
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.7f),
+                                shape = RoundedCornerShape(bottomEnd = 8.dp),
+                                modifier = Modifier.align(Alignment.TopStart)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(Icons.Default.Star, contentDescription = "Rating", tint = PrimaryOrange, modifier = Modifier.size(10.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = String.format("%.1f", item.voteAverage),
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
+                        // NEW Badge
+                        if (!isCollection && mediaType == "tv") {
+                            val isRecent = try {
+                                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                                val date = item.firstAirDate?.let { sdf.parse(it) }
+                                date != null && (System.currentTimeMillis() - date.time) < 1000L * 60 * 60 * 24 * 30 // 30 days
+                            } catch (_: Exception) { false }
+                            
+                            if (isRecent) {
+                                Surface(
+                                    color = PrimaryOrange,
+                                    shape = RoundedCornerShape(bottomStart = 8.dp),
+                                    modifier = Modifier.align(Alignment.TopEnd)
+                                ) {
+                                    Text(
+                                        text = "NEW",
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Black,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+
                         if (isCollection) {
                             Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))))
                             Text(
