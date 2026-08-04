@@ -22,8 +22,8 @@ android {
         applicationId = "com.streamlux.app.mobile"
         minSdk = 24
         targetSdk = 36
-        versionCode = 280
-        versionName = "2.8.0"
+        versionCode = 281
+        versionName = "2.8.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
